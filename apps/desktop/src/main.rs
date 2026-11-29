@@ -1,4 +1,4 @@
-#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
+﻿#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 #[cfg(feature = "demo")]
 mod access_marks_demo;
 mod app_settings;
@@ -1275,7 +1275,7 @@ fn describe_gateway_report(
 		Action::BudgetSpent => "fresh-session budget spent".to_owned(),
 		Action::Stopped => "stopped".to_owned(),
 	};
-	let _ = write!(line, " · {}", report.cause);
+	let _ = write!(line, " Â· {}", report.cause);
 	if let Some(code) = report.code {
 		let _ = write!(line, " {code}");
 	}
@@ -1284,7 +1284,7 @@ fn describe_gateway_report(
 	}
 	let _ = write!(
 		line,
-		" · ready={} · {} s ago",
+		" Â· ready={} Â· {} s ago",
 		report.ready,
 		now.duration_since(*at).as_secs()
 	);
@@ -1651,7 +1651,7 @@ fn demo_members(
 				vec![]
 			},
 			status: Some("online".into()),
-			custom_status: Some("🌙 semifluent in synthetic data".into()),
+			custom_status: Some("ðŸŒ™ semifluent in synthetic data".into()),
 			clients: model::ClientPlatforms::default(),
 			activities: vec![model::RichActivity {
 				kind: 0,
@@ -2041,7 +2041,7 @@ impl Desktop {
 			});
 			cache_pending += usize::from(messaging.custom_font.busy);
 			messaging.custom_font.status = if messaging.custom_font.busy {
-				"Loading saved font…"
+				"Loading saved fontâ€¦"
 			} else {
 				"Could not load the saved font."
 			};
@@ -2247,7 +2247,7 @@ impl Desktop {
 		messaging.notification_test_available =
 			demo && std::env::args().any(|arg| arg == "--demo-system-notifications");
 		if messaging.notification_test_available {
-			state.status = "Offline fixture · explicit system notification test";
+			state.status = "Offline fixture Â· explicit system notification test";
 		}
 		#[cfg(feature = "demo")]
 		if demo
@@ -2325,7 +2325,7 @@ impl Desktop {
 				test_support::message(1, model::Id(20)).author
 			};
 			messaging.preview_profile(user);
-			state.status = "Offline fixture · synthetic profile card opened at startup";
+			state.status = "Offline fixture Â· synthetic profile card opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		let demo_typing = demo && std::env::args().any(|arg| arg == "--demo-reply");
@@ -2337,12 +2337,12 @@ impl Desktop {
 				.iter()
 				.last()
 				.map(|message| client_core::Reply::to(message.id));
-			state.status = "Offline fixture · reply bar and typing row shown at startup";
+			state.status = "Offline fixture Â· reply bar and typing row shown at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo && std::env::args().any(|arg| arg == "--demo-pins") {
 			messaging.preview_pins();
-			state.status = "Offline fixture · pinned messages popout opened at startup";
+			state.status = "Offline fixture Â· pinned messages popout opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo
@@ -2376,7 +2376,7 @@ impl Desktop {
 			} else {
 				messaging.preview_account_menu(state.generation);
 			}
-			state.status = "Offline fixture · account popout opened at startup";
+			state.status = "Offline fixture Â· account popout opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo && std::env::args().any(|arg| arg == "--demo-stickers") {
@@ -2387,13 +2387,13 @@ impl Desktop {
 		#[cfg(feature = "demo")]
 		if demo && std::env::args().any(|arg| arg == "--demo-emoji") {
 			messaging.preview_emoji_picker();
-			state.status = "Offline fixture · emoji popout opened at startup";
+			state.status = "Offline fixture Â· emoji popout opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo && std::env::args().any(|arg| arg == "--demo-viewer") {
 			// Opens the full-window media viewer on the fixture gallery message.
 			messaging.preview_image_viewer(model::Id(500), model::Id(700));
-			state.status = "Offline fixture · media viewer opened at startup";
+			state.status = "Offline fixture Â· media viewer opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo && std::env::args().any(|arg| arg == "--demo-captcha") {
@@ -2403,7 +2403,7 @@ impl Desktop {
 		if demo && std::env::args().any(|arg| arg == "--demo-attachment=file") {
 			// Non-image variant: exercises the file-kind glyph and extension badge.
 			messaging.preview_attachment("quarterly-report.pdf", 1_482_311, None);
-			state.status = "Offline fixture · synthetic file attachment staged in the composer";
+			state.status = "Offline fixture Â· synthetic file attachment staged in the composer";
 			if std::env::args().any(|arg| arg == "--demo-external-upload")
 				&& let Some(channel) = state.selected
 			{
@@ -2456,15 +2456,15 @@ impl Desktop {
 				);
 				messaging.preview_attachment("synthetic-agenda.pdf", 482_311, None);
 				state.status =
-					"Offline fixture · three synthetic attachments staged in the composer";
+					"Offline fixture Â· three synthetic attachments staged in the composer";
 			} else {
-				state.status = "Offline fixture · synthetic attachment staged in the composer";
+				state.status = "Offline fixture Â· synthetic attachment staged in the composer";
 			}
 		}
 		#[cfg(feature = "demo")]
 		if demo && std::env::args().any(|arg| arg == "--demo-sending") {
 			messaging.preview_sending(&cc.egui_ctx, &mut state);
-			state.status = "Offline fixture · synthetic pending message; no upload or send";
+			state.status = "Offline fixture Â· synthetic pending message; no upload or send";
 		}
 		// `--demo-gifs`, `--demo-gifs=favorites`, `--demo-gifs=favorites:<query>`,
 		// `--demo-gifs=trending` or `--demo-gifs=<query>`.
@@ -2482,7 +2482,7 @@ impl Desktop {
 				.collect();
 			state.restore_gif_favorites(favorites);
 			messaging.preview_gif_picker(&section);
-			state.status = "Offline fixture · GIF popout opened at startup";
+			state.status = "Offline fixture Â· GIF popout opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo
@@ -2490,7 +2490,7 @@ impl Desktop {
 				.find_map(|arg| arg.strip_prefix("--demo-search=").map(str::to_owned))
 		{
 			messaging.preview_search(&query);
-			state.status = "Offline fixture · synthetic search opened at startup";
+			state.status = "Offline fixture Â· synthetic search opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo
@@ -2506,7 +2506,7 @@ impl Desktop {
 				partial: false,
 			});
 			state.history_targeted = true;
-			state.status = "Offline fixture · unread strip and older-messages bar shown";
+			state.status = "Offline fixture Â· unread strip and older-messages bar shown";
 		}
 		#[cfg_attr(not(feature = "demo"), allow(unused_mut))]
 		let mut sign_in_panels = false;
@@ -2525,13 +2525,13 @@ impl Desktop {
 			} else {
 				messaging.preview_join_server(state.generation);
 			}
-			state.status = "Offline fixture · join-server dialog opened at startup";
+			state.status = "Offline fixture Â· join-server dialog opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo && std::env::args().any(|arg| arg == "--demo-screen-share") {
 			// Pairs with `--demo-call`: synthetic sources, never a real capture.
 			messaging.preview_screen_share(&state);
-			state.status = "Offline fixture · screen-share picker opened at startup";
+			state.status = "Offline fixture Â· screen-share picker opened at startup";
 		}
 		#[cfg(feature = "demo")]
 		if demo
@@ -2570,7 +2570,7 @@ impl Desktop {
 			}
 			if rest == "failed" {
 				state.auth = AuthState::Failed;
-				state.status = "Synthetic fixture failure · Discord was not contacted";
+				state.status = "Synthetic fixture failure Â· Discord was not contacted";
 				state.failure_detail =
 					Some("guilds[3].channels[12].permission_overwrites[0].allow: invalid type: null, expected a string".into());
 			}
@@ -2770,7 +2770,7 @@ impl Desktop {
 			cache_pending,
 			cache_clears: Default::default(),
 			cache_error: false,
-			cache_status: "Loading local appearance…",
+			cache_status: "Loading local appearanceâ€¦",
 			appearance: egui::ThemePreference::System,
 			appearance_changed: false,
 			transparency_available,
@@ -2826,7 +2826,7 @@ impl Desktop {
 			credential_status: if demo {
 				""
 			} else if loading_saved {
-				"Checking saved login…"
+				"Checking saved loginâ€¦"
 			} else {
 				"Could not read the saved login. Sign in again."
 			},
@@ -2879,7 +2879,7 @@ impl Desktop {
 			if cache.queue(self.state.generation, account, operation) {
 				self.cache_pending += 1;
 				if !self.cache_error {
-					self.cache_status = "Saving local changes…";
+					self.cache_status = "Saving local changesâ€¦";
 				}
 				return true;
 			} else {
@@ -2978,7 +2978,7 @@ impl Desktop {
 	fn diagnostics_report(&self, ctx: &egui::Context) -> String {
 		use std::fmt::Write;
 		let mut report = String::with_capacity(24 * 1024);
-		report.push_str("# Serein diagnostics\n\n");
+		report.push_str("# Taak diagnostics\n\n");
 		report.push_str(&self.messaging.diagnostic_info(ctx));
 		report.push('\n');
 		let log_file = diagnostics::path()
@@ -3010,7 +3010,7 @@ impl Desktop {
 			stop.map_or_else(
 				|| "none".to_owned(),
 				|stop| format!(
-					"{} · {} · ready={} · {} s ago",
+					"{} Â· {} Â· ready={} Â· {} s ago",
 					stop.reason,
 					or_none(stop.detail.as_deref().unwrap_or_default()),
 					stop.ready,
@@ -3136,7 +3136,7 @@ impl Desktop {
 			self.messaging.custom_font.busy =
 				self.queue_cache_for(model::Id(0), cache::Operation::SaveCustomFont(font));
 			self.messaging.custom_font.status = if self.messaging.custom_font.busy {
-				"Saving font…"
+				"Saving fontâ€¦"
 			} else {
 				"Could not save the font. Try again."
 			};
@@ -3186,7 +3186,7 @@ impl Desktop {
 				ui::fonts::Action::Select(family) => {
 					self.font_picker = Some(font_import::load(&self.runtime, ctx, family));
 					self.messaging.custom_font.busy = true;
-					self.messaging.custom_font.status = "Loading font…";
+					self.messaging.custom_font.status = "Loading fontâ€¦";
 				}
 				ui::fonts::Action::Reset => self.save_font(ctx, None),
 			}
@@ -4946,7 +4946,7 @@ impl Desktop {
 				generation: self.state.generation,
 				event,
 			});
-			self.state.status = "Offline fixture · action affected synthetic RAM only";
+			self.state.status = "Offline fixture Â· action affected synthetic RAM only";
 			return;
 		}
 		if let Some(connection) = &self.connection {
@@ -5145,14 +5145,14 @@ impl Desktop {
 						if self.messaging.custom_font.busy && self.font_picker.is_none() {
 							self.messaging.custom_font.busy = false;
 							self.messaging.custom_font.status =
-								"Local storage worker stopped. Restart Serein to save fonts.";
+								"Local storage worker stopped. Restart Taak to save fonts.";
 						}
 						if self.messaging.channel_preferences_reload
 							|| self.messaging.channel_preferences_load_pending
 						{
 							self.messaging.channel_preferences_reload = false;
 							self.messaging.channel_preferences_load_pending = false;
-							self.messaging.channel_preferences_status = "Local storage worker stopped; restart Serein to restore channel preferences.";
+							self.messaging.channel_preferences_status = "Local storage worker stopped; restart Taak to restore channel preferences.";
 						}
 						presence_cache_stopped = self.presence_load_pending;
 						break;
@@ -5413,7 +5413,7 @@ impl Desktop {
 				credentials::Outcome::Loaded(result) => {
 					let switching = self.switching.take();
 					if let Ok(Some(secret)) = result {
-						// `connect()` already sets a "Connecting to Discord…" status; avoid
+						// `connect()` already sets a "Connecting to Discordâ€¦" status; avoid
 						// stacking a second, near-duplicate line under the restore screen.
 						self.credential_status = "";
 						self.connect(secret, switching.is_some(), ctx);
@@ -5459,7 +5459,7 @@ impl Desktop {
 							"Login saved in the OS credential store"
 						}
 						platform::Saved::Plaintext => {
-							"No OS keyring found. The login is saved in a private file in Serein's data folder."
+							"No OS keyring found. The login is saved in a private file in Taak's data folder."
 						}
 					}
 				}
@@ -5868,7 +5868,7 @@ impl Desktop {
 				} else {
 					"before READY"
 				};
-				self.state.failure_detail = Some(format!("{cause} · {stage}").into());
+				self.state.failure_detail = Some(format!("{cause} Â· {stage}").into());
 			}
 			if failure == Failure::RateLimited && self.state.failure_detail.is_none() {
 				self.state.failure_detail =
@@ -6902,7 +6902,7 @@ impl eframe::App for Desktop {
 
 		let download_status = match self.downloads.poll() {
 			downloads::Status::Idle | downloads::Status::Choosing => String::new(),
-			downloads::Status::Downloading { total: 0, .. } => "Loading image…".into(),
+			downloads::Status::Downloading { total: 0, .. } => "Loading imageâ€¦".into(),
 			downloads::Status::Downloading { received, total } => {
 				format!("Downloading: {} / {} KiB", received / 1024, total / 1024)
 			}
@@ -7551,7 +7551,7 @@ impl eframe::App for Desktop {
 				if self.state.auth == AuthState::Authenticated {
 					if let Some(connection) = &self.connection {
 						connection.reconnect();
-						self.state.status = "Reconnecting to Discord…";
+						self.state.status = "Reconnecting to Discordâ€¦";
 					}
 				} else {
 					if let Some(store) = &mut self.store {
