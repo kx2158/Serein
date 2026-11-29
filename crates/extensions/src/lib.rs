@@ -186,6 +186,12 @@ pub enum InterfaceTweak {
 	/// Double-clicking a message's blank space edits your own message or replies to someone
 	/// else's, in place of the double-click reaction.
 	DoubleClickReplyEdit,
+	/// Every message shows its timestamp instead of only on hover.
+	AlwaysShowTimestamps,
+	/// Nitro upsell badges and locked emoji are hidden in the picker and reaction row.
+	HideNitroUpsell,
+	/// A confirmation prompt appears before a message is permanently deleted.
+	ConfirmMessageDelete,
 }
 
 impl InterfaceTweak {
@@ -200,7 +206,33 @@ impl InterfaceTweak {
 		Self::HiddenProfileNotes,
 		Self::LargeStreamPreview,
 		Self::DoubleClickReplyEdit,
+		Self::AlwaysShowTimestamps,
+		Self::HideNitroUpsell,
+		Self::ConfirmMessageDelete,
 	];
+
+	/// Serialized snake_case name of this tweak, used for storage and cross-crate conversion.
+	pub fn name(self) -> &'static str {
+		match self {
+			Self::StaticTypingIndicator => "static_typing_indicator",
+			Self::PlainProfiles => "plain_profiles",
+			Self::ExpandedRoles => "expanded_roles",
+			Self::HiddenRequestCounts => "hidden_request_counts",
+			Self::OnePingPerDirectMessage => "one_ping_per_direct_message",
+			Self::HiddenBlockedMessages => "hidden_blocked_messages",
+			Self::HiddenProfileNotes => "hidden_profile_notes",
+			Self::LargeStreamPreview => "large_stream_preview",
+			Self::DoubleClickReplyEdit => "double_click_reply_edit",
+			Self::AlwaysShowTimestamps => "always_show_timestamps",
+			Self::HideNitroUpsell => "hide_nitro_upsell",
+			Self::ConfirmMessageDelete => "confirm_message_delete",
+		}
+	}
+
+	/// Parses a tweak from its serialized [`name`](Self::name). Unknown names return `None`.
+	pub fn from_name(name: &str) -> Option<Self> {
+		serde_json::from_value(serde_json::Value::String(name.to_owned())).ok()
+	}
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

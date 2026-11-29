@@ -1392,7 +1392,14 @@ pub(crate) fn resize_handles(
 			C::ResizeNwSe,
 		),
 		(
-			rect_at([l + corner, t], [r - north_end, t + edge]),
+			// On Windows the title-bar drag region (Order::Panel) is at the same y-range as this
+			// handle's Foreground area, so the resize wins and the user can't drag the window from
+			// the top. Skip the North center handle; NW corner still allows top resize.
+			if cfg!(target_os = "windows") {
+				egui::Rect::NOTHING
+			} else {
+				rect_at([l + corner, t], [r - north_end, t + edge])
+			},
 			D::North,
 			C::ResizeVertical,
 		),

@@ -233,6 +233,8 @@ account-menu-custom-status-editor-use-up-to-128-characters-without-control-chara
 # Context: custom_status_editor
 account-menu-custom-status-editor-what-s-on-your-mind = Bạn đang nghĩ gì vậy?
 # Context: account_custom_status_row
+account-menu-view-profile = Xem hồ sơ
+account-menu-edit-profile = Chỉnh sửa hồ sơ
 account-menu-custom-status-set = Đặt trạng thái tùy chỉnh
 # Context: label
 account-menu-label-1-hour = 1 giờ
@@ -1649,6 +1651,8 @@ keybinds-show-voice-use-voice-shortcuts-while-another-app-is-focused-when-off = 
 
 ## crates/ui/src/lib.rs
 # Context: account_card
+account-card-hide-game-activity = Ẩn hoạt động trò chơi
+account-card-show-game-activity = Hiện hoạt động trò chơi
 lib-account-card-dnd = không
 # Context: account_card
 lib-account-card-idle = nhàn rỗi
@@ -5284,3 +5288,32 @@ archive-menu-archive = Lưu trữ
 archive-menu-unarchive = Bỏ lưu trữ
 # Context: label
 archive-menu-saved-on-this-device = Cuộc trò chuyện lưu trữ chỉ bị ẩn trên thiết bị này; Discord không được thông báo.
+
+page-tweaks = Tweaks
+description-tweaks = Interface tweaks you can enable without a plugin.
+settings-tweaks-interface = Interface
+settings-tweak-static-typing-indicator = Static typing indicator
+settings-tweak-static-typing-indicator-description = Show still dots instead of an animated typing indicator.
+settings-tweak-plain-profiles = Plain profiles
+settings-tweak-plain-profiles-description = Use the app's color scheme instead of members' custom profile themes.
+settings-tweak-expanded-roles = Expanded roles
+settings-tweak-expanded-roles-description = Show all roles in full instead of collapsing long lists into a +N chip.
+settings-tweak-hidden-request-counts = Hide request counts
+settings-tweak-hidden-request-counts-description = Remove pending friend and message request counts from the Home button and Pending tab.
+settings-tweak-one-ping-per-direct-message = One ping per DM
+settings-tweak-one-ping-per-direct-message-description = Alert once per conversation until it's read, instead of once per message.
+settings-tweak-hidden-blocked-messages = Hide blocked messages
+settings-tweak-hidden-blocked-messages-description = Remove messages from blocked users from conversations entirely.
+settings-tweak-hidden-profile-notes = Hide profile notes
+settings-tweak-hidden-profile-notes-description = Keep your private notes hidden in profiles; the user menu still lets you edit them.
+settings-tweak-large-stream-preview = Large stream preview
+settings-tweak-large-stream-preview-description = Show a larger preview when hovering a live stream participant.
+settings-tweak-double-click-reply-edit = Double-click to reply or edit
+settings-tweak-double-click-reply-edit-description = Double-clicking a message edits your own or replies to others, instead of reacting.
+settings-tweak-always-show-timestamps = Always show timestamps
+settings-tweak-always-show-timestamps-description = Show the time on every message, not just on hover.
+settings-tweak-hide-nitro-upsell = Hide Nitro upsell
+settings-tweak-hide-nitro-upsell-description = Remove Nitro promotion badges and lock icons from the emoji picker and reaction row.
+settings-tweak-confirm-message-delete = Confirm before deleting messages
+settings-tweak-confirm-message-delete-description = Show a confirmation prompt before permanently deleting a message.
+user-menu-contents-copy-user-id = Copy User ID

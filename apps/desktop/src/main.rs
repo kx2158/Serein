@@ -513,6 +513,8 @@ fn main() -> eframe::Result {
 		demo_check_updates();
 		return Ok(());
 	}
+	// Create a Desktop shortcut on first launch so the app is easy to reopen.
+	platform::shortcut::create_if_absent(demo);
 	// Native GPU/window capabilities are selected before the first window exists.
 	// The storage worker takes over this connection, so a launch opens the store only once.
 	let store = (!demo).then(local_store::LocalStore::open_default);
@@ -3690,7 +3692,9 @@ impl Desktop {
 				match &*connection.game_activity.borrow() {
 					Ok(game) => {
 						self.messaging.own_game = game.as_ref().map(model::RichActivity::summary);
-						own_activity = game.clone();
+						if !self.messaging.hide_game_activity {
+							own_activity = game.clone();
+						}
 						if game.is_some() && !self.game_activity.needs_attention() {
 							use discord_gateway::ActivityObservation as Observation;
 							self.messaging.game_activity_status = match *connection

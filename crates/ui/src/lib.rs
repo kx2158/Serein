@@ -437,6 +437,8 @@ pub struct MessagingUi {
 	/// false checks the account setting; true explicitly enables it.
 	pub discord_activity_sharing_request: Option<bool>,
 	pub share_game_activity: bool,
+	/// When true, game activity is not sent to Discord; Spotify/music still flows.
+	pub hide_game_activity: bool,
 	pub own_game: Option<String>,
 	pub game_activity_status: &'static str,
 	/// Edited on the Registered Games page; the desktop app persists and applies the list.
@@ -2924,6 +2926,43 @@ impl MessagingUi {
 									self.mute_toggle_with_settings(ui, state, commands, true);
 									ui.add_space(4.0);
 									self.mute_toggle_with_settings(ui, state, commands, false);
+									if self.share_game_activity {
+										ui.add_space(4.0);
+										let colors = design::palette(ui);
+										let tip = if self.hide_game_activity {
+											language.text("account-card-show-game-activity")
+										} else {
+											language.text("account-card-hide-game-activity")
+										};
+										let (btn_rect, game_btn) = ui.allocate_exact_size(
+											egui::Vec2::splat(32.0),
+											egui::Sense::click(),
+										);
+										if game_btn.hovered() || game_btn.has_focus() {
+											ui.painter().rect_filled(btn_rect, 6, colors.hover);
+										}
+										icons::paint(
+											ui.painter(),
+											icons::Icon::GameController,
+											btn_rect.shrink(32.0 * 0.2),
+											if self.hide_game_activity {
+												colors.danger
+											} else {
+												colors.muted
+											},
+										);
+										game_btn.widget_info(|| {
+											egui::WidgetInfo::selected(
+												egui::Role::Button,
+												true,
+												self.hide_game_activity,
+												&tip,
+											)
+										});
+										if game_btn.on_hover_text(tip).clicked() {
+											self.hide_game_activity = !self.hide_game_activity;
+										}
+									}
 									ui.with_layout(
 										egui::Layout::left_to_right(egui::Align::Center),
 										|ui| {
@@ -2968,6 +3007,7 @@ impl MessagingUi {
 																	.as_deref()
 																	.filter(|_| {
 																		self.share_game_activity
+																			&& !self.hide_game_activity
 																	}) {
 																	game.to_owned()
 																} else if state.demo {
@@ -5382,7 +5422,23 @@ impl MessagingUi {
 	pub fn show(&mut self, ui: &mut egui::Ui, state: &mut State) -> Vec<Command> {
 		self.avatars.sync_pass(ui.ctx().cumulative_pass_nr());
 		self.clear_inactive_composer_undo(ui.ctx(), state.generation, state.selected);
-		interface_tweaks::publish(ui.ctx(), &self.interface_tweaks);
+		let published_tweaks = if self.channel_preferences.user_tweaks.is_empty() {
+			self.interface_tweaks.clone()
+		} else {
+			let merged: std::collections::BTreeSet<_> = self
+				.interface_tweaks
+				.iter()
+				.copied()
+				.chain(
+					self.channel_preferences
+						.user_tweaks
+						.iter()
+						.filter_map(|s| extensions::InterfaceTweak::from_name(s)),
+				)
+				.collect();
+			std::sync::Arc::new(merged)
+		};
+		interface_tweaks::publish(ui.ctx(), &published_tweaks);
 		rtl::scope(
 			ui.ctx(),
 			state.generation,

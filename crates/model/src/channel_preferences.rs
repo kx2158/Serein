@@ -30,6 +30,10 @@ pub struct ChannelPreferences {
 	pub archived: Vec<Id>,
 	/// Last opened channel per server, oldest first; bounded separately from the lists above.
 	pub last_channels: Vec<(Id, Id)>,
+	/// Interface tweaks the user enabled directly, stored as snake_case names. Unknown names
+	/// are ignored when the UI reads them. Bounded at 32 names of at most 64 bytes each.
+	#[serde(default, skip_serializing_if = "Vec::is_empty")]
+	pub user_tweaks: Vec<String>,
 }
 
 impl ChannelPreferences {
@@ -37,6 +41,7 @@ impl ChannelPreferences {
 	pub const MAX_JSON_BYTES: usize = 8192;
 	/// Keeps the worst case (256 list IDs plus these pairs of 20-digit IDs) under the JSON cap.
 	pub const MAX_LAST_CHANNELS: usize = 32;
+	pub const MAX_USER_TWEAKS: usize = 32;
 
 	pub fn is_valid(&self) -> bool {
 		// ponytail: duplicate scans are capped at 256 IDs; use a set if this limit grows.
@@ -54,6 +59,8 @@ impl ChannelPreferences {
 				.saturating_add(self.archived.capacity())
 				<= Self::MAX_ENTRIES * 3
 			&& self.last_channels.capacity() <= Self::MAX_LAST_CHANNELS * 2
+			&& self.user_tweaks.len() <= Self::MAX_USER_TWEAKS
+			&& self.user_tweaks.iter().all(|s| s.len() <= 64)
 			&& self
 				.last_channels
 				.iter()

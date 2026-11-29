@@ -19,6 +19,7 @@ pub mod processes;
 pub mod proxy_credentials;
 pub mod save;
 pub mod session;
+pub mod shortcut;
 pub mod single_instance;
 pub mod startup;
 pub mod system_theme;

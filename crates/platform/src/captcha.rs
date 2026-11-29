@@ -66,14 +66,20 @@ impl CaptchaView {
 		script: &str,
 	) -> Result<Self, &'static str> {
 		let (capability, _, html) = page(challenge, dark)?;
-		let script = script.replace(
+		// Suppress the WebDriver flag before hCaptcha's bot-detection script runs.
+		// This runs at document creation (before any page content) via wry's init-script injection.
+		let webdriver_spoof =
+			"try{Object.defineProperty(navigator,'webdriver',{get:()=>undefined,configurable:true})}catch(_){}";
+		let script = format!("{webdriver_spoof}\n{}", script).replace(
 			"__SEREIN_CAPTCHA_CONFIG__",
 			&config(challenge, dark, &capability).to_string(),
 		);
 		let (send, results) = mpsc::sync_channel(1);
 		let builder = WebViewBuilder::new()
 			.with_visible(false)
-			.with_incognito(true)
+			// Do not use incognito: hCaptcha relies on cookies and local-storage reputation from
+			// previous sessions to build a trust score. Incognito strips that history, making every
+			// solve look suspicious to their server-side fraud detection.
 			.with_devtools(false)
 			.with_initialization_script_for_main_only(script, true)
 			.with_navigation_handler(|url| own_origin(&url) || hcaptcha_origin(&url))
@@ -93,6 +99,21 @@ impl CaptchaView {
 					wake();
 				}
 			});
+		// Disable automation-detection signals and strip the WebView2/x.x.x.x UA token so
+		// hCaptcha's bot-detection does not flag the verification webview as automated.
+		// --disable-blink-features=AutomationControlled removes the engine-level automation flag
+		// (navigator.webdriver, cdc_* bindings, etc.) before any page script can inspect them.
+		#[cfg(target_os = "windows")]
+		let builder = builder
+			.with_additional_browser_args(
+				"--disable-features=msWebOOUI,msPdfOOUI,msSmartScreenProtection \
+				 --disable-blink-features=AutomationControlled",
+			)
+			.with_user_agent(
+				"Mozilla/5.0 (Windows NT 10.0; Win64; x64) \
+				 AppleWebKit/537.36 (KHTML, like Gecko) \
+				 Chrome/131.0.0.0 Safari/537.36",
+			);
 		// WebView2 serves the `discord` protocol as https://discord.com/…, only inside this view.
 		#[cfg(target_os = "windows")]
 		let builder = builder

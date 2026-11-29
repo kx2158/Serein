@@ -36,10 +36,21 @@ enum Page {
 	Updates,
 	Extensions,
 	Themes,
+	/// User-controllable interface tweaks, without needing a plugin.
+	Tweaks,
 }
+
+impl Settings {
+	/// Opens the settings modal directly on the Profile page.
+	pub(super) fn open_on_profile(&mut self) {
+		self.open = true;
+		self.page = Page::Profile;
+	}
+}
+
 impl Page {
 	/// Every page in sidebar order; the narrow-window page picker lists them the same way.
-	const ALL: [Self; 15] = [
+	const ALL: [Self; 16] = [
 		Self::Account,
 		Self::Profile,
 		Self::MessagingPermissions,
@@ -55,6 +66,7 @@ impl Page {
 		Self::Updates,
 		Self::Themes,
 		Self::Extensions,
+		Self::Tweaks,
 	];
 	/// Sidebar sections: account-level choices first, then how this app looks and behaves,
 	/// then community add-ons.
@@ -82,7 +94,10 @@ impl Page {
 				Self::Updates,
 			],
 		),
-		("section-customization", &[Self::Themes, Self::Extensions]),
+		(
+			"section-customization",
+			&[Self::Themes, Self::Extensions, Self::Tweaks],
+		),
 	];
 	/// The pages that make sense before signing in: how the app looks and starts, its language
 	/// and its updates. Everything else needs an account or a session.
@@ -113,6 +128,7 @@ impl Page {
 			Self::Updates => "page-updates",
 			Self::Extensions => "page-extensions",
 			Self::Themes => "page-themes",
+			Self::Tweaks => "page-tweaks",
 		}
 	}
 	fn label(self, language: Language) -> String {
@@ -135,6 +151,7 @@ impl Page {
 			Self::Updates => "description-updates",
 			Self::Extensions => "description-extensions",
 			Self::Themes => "description-themes",
+			Self::Tweaks => "description-tweaks",
 		}
 	}
 	fn description(self, language: Language) -> String {
@@ -177,6 +194,9 @@ impl Page {
 			}
 			Self::Extensions => "extensions plugins shop store catalog import community tools",
 			Self::Themes => "themes shop store catalog import community appearance colors",
+			Self::Tweaks => {
+				"tweaks interface behavior timestamps delete confirm nitro upsell typing profiles roles notifications blocked"
+			}
 		};
 		keywords.contains(query)
 			|| self.label(language).to_lowercase().contains(query)
@@ -547,6 +567,7 @@ impl MessagingUi {
 											.select_themes(self.settings.page == Page::Themes);
 										self.extensions.settings(ui, state);
 									}
+									Page::Tweaks => self.tweaks_settings(ui),
 								}
 								if state.demo {
 									ui.add_space(20.0);
@@ -1957,6 +1978,41 @@ pub(crate) fn theme_preference_cards(ui: &mut egui::Ui) {
 	});
 	if let Some(preference) = chosen {
 		ui.ctx().set_theme(preference);
+	}
+}
+
+impl MessagingUi {
+	/// Interface tweaks the user can toggle without installing a plugin.
+	fn tweaks_settings(&mut self, ui: &mut egui::Ui) {
+		design::group(
+			ui,
+			&crate::i18n::translate("settings-tweaks-interface"),
+			|ui| {
+				for &tweak in extensions::InterfaceTweak::ALL {
+					let name = tweak.name();
+					let key = name.replace('_', "-");
+					let mut on = self
+						.channel_preferences
+						.user_tweaks
+						.contains(&name.to_owned());
+					let prev = on;
+					design::switch(
+						ui,
+						&format!("settings-tweak-{key}"),
+						Some(&format!("settings-tweak-{key}-description")),
+						&mut on,
+					);
+					if on != prev {
+						if on {
+							self.channel_preferences.user_tweaks.push(name.to_owned());
+						} else {
+							self.channel_preferences.user_tweaks.retain(|s| s != name);
+						}
+						self.channel_preferences_changed = true;
+					}
+				}
+			},
+		);
 	}
 }
 

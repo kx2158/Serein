@@ -463,6 +463,14 @@ pub(super) fn contents(
 		ui.close();
 	}
 	crate::profiles::report_button(ui, user);
+	ui.separator();
+	if ui
+		.button(crate::i18n::translate("user-menu-contents-copy-user-id"))
+		.clicked()
+	{
+		ui.ctx().copy_text(user.id.to_string());
+		ui.close();
+	}
 	// The row's own server: a DM or friends row never moderates in the selected server.
 	if let Some(guild) = place
 		.channel(state)

@@ -102,7 +102,24 @@ impl MessagingUi {
 				match focus {
 					StageFocus::LocalScreen => self.screen_tile(ui, rect, false),
 					StageFocus::Stream(user) => {
-						self.stream_tile(ui, state, rect, channel, user, true)
+						// Allocate before stream_tile so the overlay buttons inside take priority.
+						let ctx_response = ui.allocate_rect(rect, egui::Sense::click());
+						self.stream_tile(ui, state, rect, channel, user, true);
+						egui::Popup::context_menu(&ctx_response)
+							.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
+							.show(|ui| {
+								self.stream_audio_controls(ui);
+								ui.separator();
+								if ui.button("Exit Full Screen").clicked() {
+									self.voice_focus = None;
+									ui.close();
+								}
+								ui.separator();
+								if ui.button("Stop watching").clicked() {
+									self.watch_request = Some(None);
+									ui.close();
+								}
+							});
 					}
 					StageFocus::Participant(_) => unreachable!("validated screen share"),
 				}
@@ -140,7 +157,7 @@ impl MessagingUi {
 		if self.voice_stream_muted {
 			0
 		} else {
-			self.voice_stream_volume.unwrap_or(100).min(200)
+			self.voice_stream_volume.unwrap_or(100).min(400)
 		}
 	}
 
@@ -1508,6 +1525,14 @@ impl MessagingUi {
 					.close_behavior(egui::PopupCloseBehavior::CloseOnClickOutside)
 					.show(|ui| {
 						self.stream_audio_controls(ui);
+						ui.separator();
+						let focused = self.voice_focus == Some(StageFocus::Stream(*streamer));
+						let fs_label = if focused { "Exit Full Screen" } else { "Full Screen" };
+						if ui.button(fs_label).clicked() {
+							self.voice_focus =
+								if focused { None } else { Some(StageFocus::Stream(*streamer)) };
+							ui.close();
+						}
 						ui.separator();
 						if ui.button("Stop watching").clicked() {
 							self.watch_request = Some(None);
@@ -5250,7 +5275,7 @@ fn gain_slider(ui: &mut egui::Ui, value: &mut u16, title: &str) -> egui::Respons
 		let colors = design::palette(ui);
 		ui.spacing_mut().item_spacing.y = 4.0;
 		let label = ui.label(RichText::new(title).size(13.0).color(colors.muted));
-		design::slider(ui, value, 0..=200, "%").labelled_by(label.id)
+		design::slider(ui, value, 0..=400, "%").labelled_by(label.id)
 	})
 	.inner
 }

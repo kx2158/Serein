@@ -304,6 +304,17 @@ impl MessagingUi {
 				}
 				ui.add_space(8.0);
 				ui.spacing_mut().item_spacing.y = 2.0;
+				let (view_clicked, edit_clicked) = self.account_profile_actions(ui);
+				if view_clicked {
+					if let Some(user) = state.user.clone() {
+						self.profile.open_full(user);
+					}
+					self.account_menu.close = true;
+				}
+				if edit_clicked {
+					self.settings.open_on_profile();
+					self.account_menu.close = true;
+				}
 				self.account_status_row(ui);
 				self.account_custom_status_row(ui);
 				self.account_switcher(ui, state);
@@ -581,6 +592,53 @@ impl MessagingUi {
 					}
 				}
 			});
+	}
+
+	/// View Profile and Edit Profile rows; returns (view_clicked, edit_clicked).
+	fn account_profile_actions(&mut self, ui: &mut egui::Ui) -> (bool, bool) {
+		let colors = design::palette(ui);
+		let make_row = |ui: &mut egui::Ui, label: &str| {
+			let text = design::medium(ui, label, 14.0).color(colors.text_strong);
+			ui.scope(|ui| {
+				let width = ui.available_width();
+				ui.spacing_mut().button_padding = vec2(34.0, 10.0);
+				ui.add(
+					egui::Button::new(())
+						.left_text(text)
+						.frame_when_inactive(false)
+						.corner_radius(6)
+						.min_size(vec2(width, 40.0)),
+				)
+			})
+			.inner
+		};
+		let view_response = make_row(ui, &crate::i18n::translate("account-menu-view-profile"));
+		icons::paint(
+			ui.painter(),
+			icons::Icon::Profile,
+			egui::Rect::from_center_size(
+				egui::pos2(
+					view_response.rect.left() + 17.0,
+					view_response.rect.center().y,
+				),
+				egui::Vec2::splat(17.0),
+			),
+			colors.muted,
+		);
+		let edit_response = make_row(ui, &crate::i18n::translate("account-menu-edit-profile"));
+		icons::paint(
+			ui.painter(),
+			icons::Icon::Pencil,
+			egui::Rect::from_center_size(
+				egui::pos2(
+					edit_response.rect.left() + 17.0,
+					edit_response.rect.center().y,
+				),
+				egui::Vec2::splat(17.0),
+			),
+			colors.muted,
+		);
+		(view_response.clicked(), edit_response.clicked())
 	}
 
 	/// Presence row: status dot, label and a chevron opening the status menu.

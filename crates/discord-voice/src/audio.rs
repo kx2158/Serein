@@ -573,14 +573,14 @@ impl Audio {
 		});
 		self.thread.unpark();
 	}
-	/// Adjusts software gain without reopening devices. Defaults to 100%; clamps to 0..=200%.
+	/// Adjusts software gain without reopening devices. Defaults to 100%; clamps to 0..=400%.
 	pub fn set_gain(&self, input_percent: u16, output_percent: u16) {
 		self.gate
 			.input_gain
-			.store(input_percent.min(200), Ordering::Relaxed);
+			.store(input_percent.min(400), Ordering::Relaxed);
 		self.gate
 			.output_gain
-			.store(output_percent.min(200), Ordering::Relaxed);
+			.store(output_percent.min(400), Ordering::Relaxed);
 	}
 }
 impl Drop for Audio {
