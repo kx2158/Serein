@@ -632,7 +632,7 @@ fn main() -> eframe::Result {
 		..Default::default()
 	};
 	let result = eframe::run_native(
-		"Serein",
+		"Taak",
 		options,
 		Box::new(move |cc| {
 			let mut desktop = Desktop::new(
@@ -3411,13 +3411,13 @@ impl Desktop {
 				}
 				Command::Website => {
 					ctx.open_url(egui::OpenUrl::new_tab(
-						"https://github.com/ViceVerse-cz/Serein",
+						"https://github.com/kx2158/Serein",
 					));
 					None
 				}
 				Command::ReportIssue => {
 					ctx.open_url(egui::OpenUrl::new_tab(
-						"https://github.com/ViceVerse-cz/Serein/issues/new/choose",
+						"https://github.com/kx2158/Serein/issues/new/choose",
 					));
 					None
 				}

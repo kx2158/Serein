@@ -41,7 +41,7 @@ fn create() -> windows::core::Result<()> {
 	};
 	unsafe { CoTaskMemFree(Some(desktop_pwstr.0.cast())) };
 
-	let lnk_path = desktop_path.join("Serein.lnk");
+	let lnk_path = desktop_path.join("Taak.lnk");
 	if lnk_path.exists() {
 		return Ok(());
 	}
@@ -74,7 +74,7 @@ fn create_link(
 
 	let exe_w = wide(exe);
 	let lnk_w = wide(lnk);
-	let desc_w = wide("Serein");
+	let desc_w = wide("Taak");
 
 	let link: IShellLinkW =
 		unsafe { CoCreateInstance(&ShellLink, None, CLSCTX_INPROC_SERVER)? };
