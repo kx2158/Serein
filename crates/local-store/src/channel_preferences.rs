@@ -143,4 +143,34 @@ mod tests {
 			Err(StoreError::Incompatible)
 		);
 	}
+
+	#[test]
+	fn archived_chats_round_trip_share_the_cap_and_rows_without_them_still_load() {
+		let store =
+			LocalStore::initialize(rusqlite::Connection::open_in_memory().unwrap()).unwrap();
+		store
+			.0
+			.execute(
+				"INSERT INTO channel_preferences(account,value) VALUES('1',?1)",
+				[r#"{"favorites":["9"],"pinned":[]}"#],
+			)
+			.unwrap();
+		let mut value = store.channel_preferences(Id(1)).unwrap();
+		assert!(value.archived.is_empty());
+		assert_eq!(
+			value.set(Shortcut::Archived, Id(7), true),
+			PreferenceEdit::Changed
+		);
+		store.save_channel_preferences(Id(1), &value).unwrap();
+		assert_eq!(store.channel_preferences(Id(1)).unwrap(), value);
+		for id in 100..100 + ChannelPreferences::MAX_ENTRIES as u64 - 2 {
+			value.set(Shortcut::Favorite, Id(id), true);
+		}
+		assert_eq!(
+			value.set(Shortcut::Archived, Id(8), true),
+			PreferenceEdit::CapacityReached
+		);
+		assert!(value.forget(Id(7)) && !value.contains(Shortcut::Archived, Id(7)));
+		store.save_channel_preferences(Id(1), &value).unwrap();
+	}
 }

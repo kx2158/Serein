@@ -177,6 +177,24 @@ impl ChannelMenu {
 				self.generation = state.generation;
 				ui.close();
 			}
+			if model::ChannelPreferences::can_archive(channel)
+				&& row(
+					ui,
+					if view.contains(Shortcut::Archived, channel.id) {
+						"archive-menu-unarchive"
+					} else {
+						"archive-menu-archive"
+					},
+					view.available(),
+					false,
+				)
+				.on_hover_text(crate::i18n::translate("archive-menu-saved-on-this-device"))
+				.clicked()
+			{
+				self.shortcut_requested = Some(view.toggle(Shortcut::Archived, channel.id));
+				self.generation = state.generation;
+				ui.close();
+			}
 			if state.channel_list_opt_in(guild).is_some() {
 				let followed = state.channel_followed(channel);
 				if row(

@@ -5278,3 +5278,11 @@ group-add-title = Add Friends to DM
 group-add-subtitle = Choose a friend to add to this group.
 group-add-full = This group has reached the 10-person limit.
 group-add-confirm = Add Friend
+# Context: label
+channel-list-heading-archive = Archive
+# Context: label
+archive-menu-archive = Archive
+# Context: label
+archive-menu-unarchive = Unarchive
+# Context: label
+archive-menu-saved-on-this-device = Archived chats are hidden on this device only; Discord is not told.

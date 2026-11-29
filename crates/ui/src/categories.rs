@@ -23,11 +23,15 @@ enum Slot {
 	Roster(Shortcut),
 	/// A pending message request in the home list's collapsible requests section.
 	Request,
+	/// An archived chat under the home list's Archive entry.
+	Archive,
 }
 
 enum Row<'a> {
 	Heading(Heading),
 	Requests(usize, bool),
+	/// The Archive entry atop the home list: archived chat count and whether it is open.
+	Archive(usize, bool),
 	Category(&'a Channel, usize),
 	Channel(&'a Channel, Slot, bool),
 	Participant(&'a client_core::voice::RosterEntry),
@@ -37,6 +41,7 @@ enum Row<'a> {
 enum CachedRow {
 	Heading(Heading),
 	Requests(usize, bool),
+	Archive(usize, bool),
 	Category(usize, usize),
 	Channel(usize, Slot, bool),
 	Participant(usize),
@@ -54,6 +59,7 @@ struct CacheKey {
 	hide_muted: bool,
 	relationships: u64,
 	requests_collapsed: bool,
+	archive_open: bool,
 	/// Threads leave the list once their archive window passes, without any event.
 	minute: i64,
 }
@@ -345,6 +351,28 @@ fn rows_at<'a>(
 	};
 	let mut rows = Vec::new();
 	if guild.is_none() {
+		// Archived DMs and channels live only here, whichever list they came from.
+		let mut archived: Vec<_> = channels
+			.iter()
+			.filter(|c| {
+				roster.archived(c.id)
+					&& !matches!(c.kind, 4 | 10..=12)
+					&& Scope::of(c.guild).admits(c, state)
+					&& (show_hidden || state.can_view(c.id))
+					&& state.channel_listed(c)
+			})
+			.collect();
+		if !archived.is_empty() {
+			archived.sort_unstable_by_key(|c| std::cmp::Reverse((state.channel_activity(c), c.id)));
+			rows.push(Row::Archive(archived.len(), roster.archive_open));
+			if roster.archive_open {
+				rows.extend(
+					archived
+						.into_iter()
+						.map(|c| Row::Channel(c, Slot::Archive, false)),
+				);
+			}
+		}
 		let mut requests: Vec<_> = channels
 			.iter()
 			.filter(|c| c.guild.is_none() && state.message_request(c.id))
@@ -534,8 +562,8 @@ fn eyebrow_row(
 fn shelf_row(rows: &[CachedRow], index: usize) -> bool {
 	match rows.get(index).copied() {
 		Some(CachedRow::Heading(heading)) => heading.shelf(),
-		Some(CachedRow::Requests(..)) => true,
-		Some(CachedRow::Channel(_, Slot::Roster(_) | Slot::Request, _)) => true,
+		Some(CachedRow::Requests(..) | CachedRow::Archive(..)) => true,
+		Some(CachedRow::Channel(_, Slot::Roster(_) | Slot::Request | Slot::Archive, _)) => true,
 		Some(CachedRow::Participant(_)) => rows[..index]
 			.iter()
 			.rev()
@@ -650,6 +678,7 @@ impl MessagingUi {
 			hide_muted,
 			relationships: state.relationship_view(),
 			requests_collapsed: self.message_requests_collapsed,
+			archive_open: self.archive_open,
 			minute: now / 60_000,
 		};
 		if self.channel_cache.key != Some(key) {
@@ -670,7 +699,8 @@ impl MessagingUi {
 				&self.channel_preferences,
 				scope,
 				self.show_hidden_channels,
-			);
+			)
+			.with_archive_open(self.archive_open);
 			let collapsed: BTreeSet<_> = self
 				.channel_preferences
 				.collapsed_categories
@@ -754,6 +784,7 @@ impl MessagingUi {
 				.map(|row| match row {
 					Row::Heading(heading) => CachedRow::Heading(heading),
 					Row::Requests(count, collapsed) => CachedRow::Requests(count, collapsed),
+					Row::Archive(count, open) => CachedRow::Archive(count, open),
 					Row::Category(c, n) => CachedRow::Category(
 						state.channel_index(c.id).expect("current channel row"),
 						n,
@@ -929,6 +960,22 @@ impl MessagingUi {
 							}
 							if response.clicked() {
 								self.message_requests_collapsed = !collapsed;
+								self.channel_cache.key = None;
+							}
+							paint_shelf_rule(ui, response.rect, &self.channel_cache.rows, index);
+						}
+						CachedRow::Archive(count, open) => {
+							let response = category_header(
+								ui,
+								"archive",
+								&crate::i18n::translate(Heading::Archive.key()),
+								Some(count),
+								!open,
+								row_height,
+								false,
+							);
+							if response.clicked() {
+								self.archive_open = !open;
 								self.channel_cache.key = None;
 							}
 							paint_shelf_rule(ui, response.rect, &self.channel_cache.rows, index);
@@ -2366,6 +2413,66 @@ mod tests {
 		assert!(view.channel_list_view.unwrap().1 < down);
 	}
 
+	/// Archive is a local hide that new activity never undoes, even for a pinned chat.
+	#[test]
+	fn archived_chats_leave_every_list_and_stay_archived_when_messages_arrive() {
+		let mut state = test_support::demo_state();
+		state.channels.retain(|c| c.guild.is_some());
+		for id in [30, 31] {
+			let mut dm = channel(id, 1, 0, None);
+			dm.guild = None;
+			dm.last_message = Some(Id(100));
+			state.channels.push(dm);
+		}
+		let mut preferences = model::ChannelPreferences::default();
+		preferences.set(Shortcut::Pinned, Id(30), true);
+		preferences.set(Shortcut::Archived, Id(30), true);
+		// Listed ids outside the Archive entry, and the ids under it when open.
+		let listing = |state: &State, preferences: &model::ChannelPreferences, open: bool| {
+			let roster =
+				Roster::build(state, preferences, Scope::Home, false).with_archive_open(open);
+			let output = rows(state, Scope::Home, &roster, &BTreeSet::new(), false, false);
+			let entry = output.iter().find_map(|row| match row {
+				Row::Archive(count, open) => Some((*count, *open)),
+				_ => None,
+			});
+			let ids = |archived: bool| {
+				output
+					.iter()
+					.filter_map(|row| match row {
+						Row::Channel(c, slot, _) if (*slot == Slot::Archive) == archived => {
+							Some(c.id)
+						}
+						_ => None,
+					})
+					.collect::<Vec<_>>()
+			};
+			(entry, ids(false), ids(true))
+		};
+		assert_eq!(
+			listing(&state, &preferences, false),
+			(Some((1, false)), vec![Id(31)], vec![])
+		);
+		assert_eq!(
+			listing(&state, &preferences, true),
+			(Some((1, true)), vec![Id(31)], vec![Id(30)])
+		);
+		state
+			.channels
+			.iter_mut()
+			.find(|c| c.id == Id(30))
+			.unwrap()
+			.last_message = Some(Id(900));
+		assert_eq!(
+			listing(&state, &preferences, true),
+			(Some((1, true)), vec![Id(31)], vec![Id(30)])
+		);
+		preferences.set(Shortcut::Archived, Id(30), false);
+		let (entry, listed, archived) = listing(&state, &preferences, true);
+		assert!(entry.is_none() && archived.is_empty());
+		assert_eq!(listed, vec![Id(30), Id(31)], "the pin returns to its shelf");
+	}
+
 	#[test]
 	fn direct_and_group_messages_follow_activity_together() {
 		let mut state = test_support::demo_state();
@@ -2579,7 +2686,7 @@ mod tests {
 				.map(|r| match r {
 					Row::Channel(c, ..) | Row::Category(c, _) => c.id.0,
 					Row::Participant(entry) => entry.participant.user.0,
-					Row::Heading(..) | Row::Requests(..) => 0,
+					Row::Heading(..) | Row::Requests(..) | Row::Archive(..) => 0,
 				})
 				.collect::<Vec<_>>()
 		};

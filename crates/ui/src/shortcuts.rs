@@ -56,6 +56,7 @@ pub(crate) enum Heading {
 	Pinned,
 	DirectMessages,
 	Favorites,
+	Archive,
 }
 
 impl Heading {
@@ -65,6 +66,7 @@ impl Heading {
 			Self::Pinned => "channel-list-heading-pinned",
 			Self::DirectMessages => "channel-list-heading-direct-messages",
 			Self::Favorites => "channel-list-heading-favorites",
+			Self::Archive => "channel-list-heading-archive",
 		}
 	}
 
@@ -86,6 +88,10 @@ pub(crate) struct Section<'a> {
 pub(crate) struct Roster<'a> {
 	sections: Vec<Section<'a>>,
 	lifted: BTreeSet<Id>,
+	/// Archived chats: out of every list, offered only under the Archive entry.
+	archived: BTreeSet<Id>,
+	/// Whether the Archive entry is unfolded; session-only, set by the sidebar.
+	pub archive_open: bool,
 }
 
 impl<'a> Roster<'a> {
@@ -105,6 +111,7 @@ impl<'a> Roster<'a> {
 		let mut buckets: Vec<Vec<(usize, &Channel)>> = vec![Vec::new(); rosters.len()];
 		for channel in &state.channels {
 			if let Some(&(index, position)) = rank.get(&channel.id)
+				&& !prefs.contains(Shortcut::Archived, channel.id)
 				&& scope.admits(channel, state)
 				&& (show_hidden || state.can_view(channel.id))
 				&& state.channel_listed(channel)
@@ -127,7 +134,17 @@ impl<'a> Roster<'a> {
 				}
 			})
 			.collect();
-		Self { sections, lifted }
+		Self {
+			sections,
+			lifted,
+			archived: prefs.ids(Shortcut::Archived).iter().copied().collect(),
+			archive_open: false,
+		}
+	}
+
+	pub fn with_archive_open(mut self, open: bool) -> Self {
+		self.archive_open = open;
+		self
 	}
 
 	pub fn sections(&self) -> &[Section<'a>] {
@@ -136,7 +153,11 @@ impl<'a> Roster<'a> {
 
 	/// Whether the regular list skips this channel. True for home pins and guild favorites.
 	pub fn lifted(&self, channel: Id) -> bool {
-		self.lifted.contains(&channel)
+		self.lifted.contains(&channel) || self.archived.contains(&channel)
+	}
+
+	pub fn archived(&self, channel: Id) -> bool {
+		self.archived.contains(&channel)
 	}
 }
 
@@ -206,6 +227,7 @@ impl MessagingUi {
 			let allowed = match intent.kind {
 				Shortcut::Pinned => ChannelPreferences::can_pin(channel),
 				Shortcut::Favorite => ChannelPreferences::can_favorite(channel),
+				Shortcut::Archived => ChannelPreferences::can_archive(channel),
 			};
 			if !allowed {
 				return;

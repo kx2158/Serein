@@ -5240,3 +5240,11 @@ group-add-title = DM에 친구 추가
 group-add-subtitle = 이 그룹에 추가할 친구를 선택하세요.
 group-add-full = 이 그룹은 최대 인원인 10명에 도달했습니다.
 group-add-confirm = 친구 추가
+# Context: label
+channel-list-heading-archive = 보관함
+# Context: label
+archive-menu-archive = 보관
+# Context: label
+archive-menu-unarchive = 보관 해제
+# Context: label
+archive-menu-saved-on-this-device = 보관한 대화는 이 기기에서만 숨겨지며 Discord에는 알리지 않습니다.

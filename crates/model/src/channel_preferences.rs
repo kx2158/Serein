@@ -5,6 +5,8 @@ use crate::{Channel, Id};
 pub enum Shortcut {
 	Pinned,
 	Favorite,
+	/// Hidden from the sidebar and listed under its Archive entry. Not a roster.
+	Archived,
 }
 
 /// Outcome of one shortcut write.
@@ -24,6 +26,8 @@ pub struct ChannelPreferences {
 	pub favorites: Vec<Id>,
 	pub pinned: Vec<Id>,
 	pub collapsed_categories: Vec<Id>,
+	/// Archived DMs and channels, hidden from the sidebar until unarchived. Shares the 256-ID cap.
+	pub archived: Vec<Id>,
 	/// Last opened channel per server, oldest first; bounded separately from the lists above.
 	pub last_channels: Vec<(Id, Id)>,
 }
@@ -40,12 +44,14 @@ impl ChannelPreferences {
 			.len()
 			.saturating_add(self.pinned.len())
 			.saturating_add(self.collapsed_categories.len())
+			.saturating_add(self.archived.len())
 			<= Self::MAX_ENTRIES
 			&& self
 				.favorites
 				.capacity()
 				.saturating_add(self.pinned.capacity())
 				.saturating_add(self.collapsed_categories.capacity())
+				.saturating_add(self.archived.capacity())
 				<= Self::MAX_ENTRIES * 3
 			&& self.last_channels.capacity() <= Self::MAX_LAST_CHANNELS * 2
 			&& self
@@ -57,19 +63,25 @@ impl ChannelPreferences {
 						&& channel.0 != 0 && !self.last_channels[..index]
 						.iter()
 						.any(|(id, _)| id == guild)
-				}) && [&self.favorites, &self.pinned, &self.collapsed_categories]
-			.into_iter()
-			.all(|ids| {
-				ids.iter()
-					.enumerate()
-					.all(|(index, id)| id.0 != 0 && !ids[..index].contains(id))
-			})
+				}) && [
+			&self.favorites,
+			&self.pinned,
+			&self.collapsed_categories,
+			&self.archived,
+		]
+		.into_iter()
+		.all(|ids| {
+			ids.iter()
+				.enumerate()
+				.all(|(index, id)| id.0 != 0 && !ids[..index].contains(id))
+		})
 	}
 
 	fn list(&self, kind: Shortcut) -> &Vec<Id> {
 		match kind {
 			Shortcut::Pinned => &self.pinned,
 			Shortcut::Favorite => &self.favorites,
+			Shortcut::Archived => &self.archived,
 		}
 	}
 
@@ -92,16 +104,30 @@ impl ChannelPreferences {
 		channel.id.0 != 0 && channel.guild.is_some() && channel.kind != 4
 	}
 
+	/// Any DM, group DM or non-category server channel can be archived.
+	pub fn can_archive(channel: &Channel) -> bool {
+		channel.id.0 != 0
+			&& if channel.guild.is_some() {
+				!matches!(channel.kind, 4 | 10..=12)
+			} else {
+				matches!(channel.kind, 1 | 3)
+			}
+	}
+
 	/// Idempotent. Turning a shortcut on inserts it at the front of its list.
 	pub fn set(&mut self, kind: Shortcut, channel: Id, on: bool) -> PreferenceEdit {
 		if channel.0 == 0 || !self.is_valid() || self.contains(kind, channel) == on {
 			return PreferenceEdit::Unchanged;
 		}
-		let full = self.favorites.len() + self.pinned.len() + self.collapsed_categories.len()
+		let full = self.favorites.len()
+			+ self.pinned.len()
+			+ self.collapsed_categories.len()
+			+ self.archived.len()
 			== Self::MAX_ENTRIES;
 		let ids = match kind {
 			Shortcut::Pinned => &mut self.pinned,
 			Shortcut::Favorite => &mut self.favorites,
+			Shortcut::Archived => &mut self.archived,
 		};
 		if on {
 			if full {
@@ -143,7 +169,10 @@ impl ChannelPreferences {
 			return PreferenceEdit::Unchanged;
 		}
 		if collapsed {
-			if self.favorites.len() + self.pinned.len() + self.collapsed_categories.len()
+			if self.favorites.len()
+				+ self.pinned.len()
+				+ self.collapsed_categories.len()
+				+ self.archived.len()
 				== Self::MAX_ENTRIES
 			{
 				return PreferenceEdit::CapacityReached;
@@ -174,12 +203,14 @@ impl ChannelPreferences {
 			value.favorites.len()
 				+ value.pinned.len()
 				+ value.collapsed_categories.len()
+				+ value.archived.len()
 				+ value.last_channels.len()
 		};
 		let before = count(self);
 		self.favorites.retain(|id| *id != channel);
 		self.pinned.retain(|id| *id != channel);
 		self.collapsed_categories.retain(|id| *id != channel);
+		self.archived.retain(|id| *id != channel);
 		self.last_channels.retain(|(_, id)| *id != channel);
 		before != count(self)
 	}

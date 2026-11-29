@@ -5276,3 +5276,11 @@ group-add-title = Thêm bạn vào tin nhắn trực tiếp
 group-add-subtitle = Chọn một người bạn để thêm vào nhóm này.
 group-add-full = Nhóm này đã đạt giới hạn 10 người.
 group-add-confirm = Thêm bạn
+# Context: label
+channel-list-heading-archive = Lưu trữ
+# Context: label
+archive-menu-archive = Lưu trữ
+# Context: label
+archive-menu-unarchive = Bỏ lưu trữ
+# Context: label
+archive-menu-saved-on-this-device = Cuộc trò chuyện lưu trữ chỉ bị ẩn trên thiết bị này; Discord không được thông báo.

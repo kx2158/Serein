@@ -89,6 +89,26 @@ impl GroupMenu {
 			self.pin_requested = Some(view.toggle(Shortcut::Pinned, channel.id));
 			ui.close();
 		}
+		let archived = view.contains(Shortcut::Archived, channel.id);
+		if ui
+			.add_enabled_ui(view.available(), |ui| {
+				row(
+					ui,
+					if archived {
+						"archive-menu-unarchive"
+					} else {
+						"archive-menu-archive"
+					},
+					colors.text,
+				)
+			})
+			.inner
+			.on_hover_text(crate::i18n::translate("archive-menu-saved-on-this-device"))
+			.clicked()
+		{
+			self.pin_requested = Some(view.toggle(Shortcut::Archived, channel.id));
+			ui.close();
+		}
 		ui.separator();
 		ui.add_enabled_ui(enabled, |ui| {
 			if row(ui, "group-menu-menu-edit-group", colors.text).clicked() {

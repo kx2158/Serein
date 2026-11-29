@@ -373,6 +373,22 @@ pub(super) fn contents(
 				*action = Some(Action::Shortcut(view.toggle(Shortcut::Pinned, dm.id)));
 				ui.close();
 			}
+			let archived = view.contains(Shortcut::Archived, dm.id);
+			if ui
+				.add_enabled(
+					view.available(),
+					egui::Button::new(crate::i18n::translate(if archived {
+						"archive-menu-unarchive"
+					} else {
+						"archive-menu-archive"
+					})),
+				)
+				.on_hover_text(crate::i18n::translate("archive-menu-saved-on-this-device"))
+				.clicked()
+			{
+				*action = Some(Action::Shortcut(view.toggle(Shortcut::Archived, dm.id)));
+				ui.close();
+			}
 		}
 		let muted = state.dm_muted(dm.id) == Some(true);
 		if ui
